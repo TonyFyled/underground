@@ -1,0 +1,6 @@
+import { buildMap } from '../src/world/mapdata.js'; import { RoadNet } from '../src/world/roadnet.js'; import { City } from '../src/world/citygen.js';
+import { World, STEP } from '../src/sim/world.js'; import { Vehicle } from '../src/sim/vehicle.js'; import { CAR } from '../src/sim/carspecs.js'; import { Traffic } from '../src/sim/traffic.js';
+const net=new RoadNet(buildMap()); new City(net); const w=new World(net); const v=new Vehicle(CAR.hayate); w.add(v); const [x,z]=net.polyAt(net.edges.find(e=>e.a==='c4r4'&&e.b==='c5r4'),80); v.place(x,0,z,0,0); w.player=v;
+const tr=new Traffic(w,{count:34,seed:5}); tr.focus=v; for(let i=0;i<34;i++) tr.spawn(true); w.systems.push(tr); const t0=performance.now(); let minGap=9, stopped=0, n=0;
+for(let t=0;t<60;t+=STEP){ w.step(STEP); w.events.length=0; if(w.tick%60===0){ for(const a of tr.cars){ n++; if(a.speed<.5) stopped++; for(const b of tr.cars) if(a!==b){ const d=Math.hypot(a.px-b.px,a.pz-b.pz); if(Math.abs(a.py-b.py)<2&&d<minGap) minGap=d; } } } }
+console.log('cars',tr.cars.length,'avg speed',(tr.cars.reduce((s,c)=>s+c.speed,0)/tr.cars.length*3.6).toFixed(0),'km/h stopped share',(stopped/n).toFixed(2),'min centre distance',minGap.toFixed(2),'cpu ms/s',((performance.now()-t0)/60).toFixed(1), 'bad',tr.cars.filter(c=>!Number.isFinite(c.px)).length);

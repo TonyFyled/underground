@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Underground</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon/apple-touch-icon.png">
+<meta name="theme-color" content="#090b0f">
+<style>
+@font-face { font-family: "Overpass"; font-weight: 600; src: url(assets/fonts/overpass-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Overpass"; font-weight: 900; src: url(assets/fonts/overpass-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(assets/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(assets/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: italic; src: url(assets/fonts/barlow-condensed-latin-700-italic.woff2) format("woff2"); }
+</style>
+<link rel="stylesheet" href="src/ui/style.css">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"><div class="boot"><b>Underground</b><p>Starting</p><i><u></u></i></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

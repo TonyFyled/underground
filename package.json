@@ -1,0 +1,20 @@
+{
+  "name": "underground",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UNDERGROUND - an open-world night street racing game built on Three.js",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource/overpass": "^5.3.0",
+    "esbuild": "^0.28.2"
+  }
+}

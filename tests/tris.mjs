@@ -1,0 +1,2 @@
+import { buildCar } from '../src/gfx/carbuild.js'; import { DESIGNS, FLEET } from '../src/gfx/cardesigns.js';
+for (const [id,D] of [['kitsune',DESIGNS.kitsune],['sedan',FLEET.sedan],['van',FLEET.van]]) console.log(id, [0,1,2].map(l=>{const t=performance.now(); const c=buildCar(D,l); return `lod${l} ${((c.body.index.count+(c.glass?.index.count||0))/3/1000).toFixed(1)}k ${(performance.now()-t).toFixed(0)}ms`}).join('  '));
