@@ -192,6 +192,12 @@ export class Vehicle {
     else if (this.gear < 0 && thr > 0.1 && this.vLong > -2.5) { this.gear = 1; this.shiftCool = 0.2; }
     if (this.gear < 0) { const x = thr; thr = brk; brk = x; }
     if (this.frozen) { thr = 0; brk = 1; }
+    // Line lock: throttle and brake together at a standstill hold only the front wheels, so the rears spin up in a burnout.
+    const lock = (this.burnout = !this.frozen && this.gear > 0 && thr > 0.5 && brk > 0.5 && this.vLong < 3 && awd < 0.05);
+    // Doughnuts: let go of the brake from a burnout (or keep the rears lit at low speed) with full lock, and the
+    // car pivots around its nose on spinning rear tyres for as long as the throttle stays pinned.
+    const lit = (W[2].omega + W[3].omega) * 0.5 * R - this.vLong;
+    const donut = (this.donut = !lock && !this.frozen && this.gear > 0 && awd < 0.05 && thr > 0.85 && brk < 0.3 && Math.abs(this.steer) > 0.6 && this.speed < 14 && lit > (this.donut ? 4 : 8));
 
     // Engine.
     const red = s.redline, x = this.rpm / red;
@@ -228,7 +234,7 @@ export class Vehicle {
     else if (awd < 0.2 && s.tc > 0.2 && thr > 0.85 && ab0 > 0.2 && spin > 0.18 && this.steerState * this.beta < 0 && this.arm < 1) this.arm = Math.min(1, this.arm + dt * 1.7);
     else this.arm = Math.max(0, this.arm - dt * (ab0 < 0.13 ? 4.5 : thr < 0.2 ? 1.6 : 0));
     const sliding = smoothstep(0.14, 0.34, ab0) * smoothstep(7, 13, this.speed) * (this.vLong > 0 ? 1 : 0) * this.arm;
-    const want = Math.max(sliding * (0.35 + 0.65 * thr), this.handbrake * smoothstep(6, 12, this.speed) * 0.8);
+    const want = Math.max(sliding * (0.35 + 0.65 * thr), this.handbrake * smoothstep(6, 12, this.speed) * 0.8, donut ? 0.95 : 0);
     this.drift = damp(this.drift, want, want > this.drift ? 9 : 3.4, dt);
     const wetMul = 1 - 0.12 * this.wet;
 
@@ -299,6 +305,7 @@ export class Vehicle {
 
       let mu = (w.front ? s.gripF : s.gripR) * this.gripMul * wetMul;
       if (w.surface === SURF.WALK) mu *= 0.93; else if (w.surface === SURF.OFF) mu *= 0.78;
+      if ((lock || donut) && !w.front) mu *= lock ? 0.55 : 0.6; // a smoking, spinning tyre has little bite, so the front brakes can hold the car
       mu *= 1 - 0.07 * clamp(load / w.static - 1, -0.6, 2);
       const a0 = w.front ? s.slipF : s.slipR;
       let latMul = 1;
@@ -317,13 +324,13 @@ export class Vehicle {
       const other = W[i ^ 1];
       let Td = drive * share - (share > 0 ? s.lsd * (w.omega - other.omega) : 0);
       const use = Math.min(1, Math.abs(ta) / a0), limT = cap * R * ((1 + s.tc) * Math.sqrt(1 - lerp(0.84, 0.5, Math.min(1, s.tc / 0.34)) * use * use * (1 - this.drift)) + 0.5 * this.drift);
-      if (Td > limT) Td = limT;
+      if (Td > limT && !((lock || donut) && !w.front)) Td = limT; // traction control lets go during a burnout
       const rat = Math.abs(ratio);
       const I = 1.3 + (share > 0 ? 0.035 * rat * rat * share : 0);
       const K = ((F / sl) / k0) * (R / vden);
       const den = I + dt * R * K;
       let om = w.omega + (dt * (Td - flong * R)) / den;
-      let Tb = brk * s.mass * G * s.brakeG * R * (w.front ? s.brakeBias : 1 - s.brakeBias) * 0.5;
+      let Tb = brk * s.mass * G * s.brakeG * R * (lock ? (w.front ? 1 : 0) : w.front ? s.brakeBias : 1 - s.brakeBias) * 0.5;
       if (!this.frozen) Tb = Math.min(Tb, cap * R * 0.98);
       if (!w.front) Tb += this.handbrake * s.mass * 9 * R;
       if (Tb > 0) { const db = (dt * Tb) / den; om = Math.abs(om) <= db ? 0 : om - Math.sign(om) * db; }
@@ -352,7 +359,11 @@ export class Vehicle {
 
     // Yaw control. Gripping: damp towards the turn the steering asks for. Sliding: hold a slip
     // angle set by the player's steering, so drifts can be extended, tightened or caught.
-    if (grounded >= 2 && this.speed > 4) {
+    if (grounded >= 2 && donut) {
+      // Doughnut: the tail swings round the nose at a steady rate set by how far the wheel is turned.
+      const ty = clamp((Math.sign(this.steerAngle) * lerp(1.6, 2.7, (Math.abs(this.steer) - 0.6) / 0.4) - this.yawRate) * 4, -11, 11) * this.Iy * (grounded / 4);
+      Tx -= ux * ty; Ty -= uy * ty; Tz -= uz * ty;
+    } else if (grounded >= 2 && this.speed > 4) {
       const grip = s.gripF * this.gripMul * wetMul * G + down / s.mass;
       const steerWant = clamp((this.vLong * Math.tan(this.steerAngle)) / s.wheelbase, -grip / this.speed, grip / this.speed);
       const ab = Math.abs(this.beta);
